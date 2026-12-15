@@ -18,7 +18,8 @@ const depTypes = {
   'docker-compose': [''],
   dockerfile: ['final', 'stage'],
   'github-actions': ['action', 'workflow', 'uses-with', 'docker', 'container', 'service', 'github-runner'],
-  'custom.regex': [''],
+  // 'golang' is the go line in go.work, which the preset reads with a custom manager
+  'custom.regex': ['', 'golang'],
 };
 // Every update a CI tool can get, except major and digest updates, which a person merges
 const ciUpdateTypes = new Set(['minor', 'patch', 'pin', 'pinDigest']);
@@ -46,7 +47,7 @@ function isLibrary(manager, depType) {
 }
 
 function isCiTool(manager, depType) {
-  return manager === 'custom.regex' || (manager === 'github-actions' && ['action', 'workflow'].includes(depType));
+  return (manager === 'custom.regex' && depType !== 'golang') || (manager === 'github-actions' && ['action', 'workflow'].includes(depType));
 }
 
 function* allUpdates() {
