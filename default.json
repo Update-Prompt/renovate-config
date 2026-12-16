@@ -57,6 +57,26 @@
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
+      "description": "The go line in go.work is Go itself, not a CI tool: it follows the go.mod rules above (patch automerged, minor for review).",
+      "matchManagers": ["custom.regex"],
+      "matchDepTypes": ["golang"],
+      "matchUpdateTypes": ["minor", "pin", "pinDigest", "digest"],
+      "groupName": "updates to review",
+      "groupSlug": "minor",
+      "automerge": false
+    },
+    {
+      "description": "The go line in go.mod and go.work: raise it to each new Go release, which often fixes vulnerabilities in the standard library. Renovate otherwise reads `go 1.27.4` as 'at least 1.27.4' and never changes it, so CI and the Docker images stay on the vulnerable patch. A patch release joins the automerged PR with the golang images; a minor release waits for review.",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["golang"],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "Wait a day longer for a Go release than for the golang Docker images, which come out a few hours after it: the images refuse a go.mod that needs a newer Go, so the go line must not arrive before them.",
+      "matchDatasources": ["golang-version"],
+      "minimumReleaseAge": "4 days"
+    },
+    {
       "description": "Indirect Go modules too, in weekly PRs of their own: patch updates and minor updates of 1.0+ modules are merged by Renovate like above, the rest waits for review. Renovate skips them by default, so a fix in a module like golang.org/x/net would wait until a direct dependency pulled it in. Separate groups keep a bad indirect bump from holding back the other updates.",
       "matchManagers": ["gomod"],
       "matchDepTypes": ["indirect"],
@@ -103,6 +123,15 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\S+:\\s*['\"]?(?<currentValue>[^'\"\\s]+)"
       ]
+    },
+    {
+      "description": "The go line in go.work, which Renovate's gomod manager doesn't read. It must match the go lines in go.mod, or go commands in a module folder fail.",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)go\\.work$/"],
+      "matchStrings": ["(?:^|\\n)go (?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)[ \\t]*(?:\\r?\\n|$)"],
+      "depNameTemplate": "go",
+      "datasourceTemplate": "golang-version",
+      "depTypeTemplate": "golang"
     }
   ]
 }
